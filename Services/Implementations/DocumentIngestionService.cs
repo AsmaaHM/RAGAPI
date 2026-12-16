@@ -14,17 +14,21 @@ namespace RAGAPI.Services.Implementations
     public class DocumentIngestionService : IDocumentIngestionService
     {
         private readonly IEmbeddingGenerator<string, Embedding<float>> _embeddingGenerator;
-        private QdrantCollection<Guid, DocumentChunk> _collection;
-        private readonly QdrantClient _qdrantClient;
-        private List<DocumentChunk> _documentChunks = new List<DocumentChunk>(); 
+        private readonly QdrantCollection<Guid, DocumentChunk> _collection;
 
-        public DocumentIngestionService(IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator, QdrantClient qdrantClient)
+        public DocumentIngestionService(
+            IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
+            QdrantClient qdrantClient)
         {
             _embeddingGenerator = embeddingGenerator;
-            _qdrantClient = qdrantClient;
+            _collection = new QdrantCollection<Guid, DocumentChunk>(
+                qdrantClient,
+                "documentChunks",
+                ownsClient: false);
         }
         public async Task IngestDocumentsAsync()
         {
+            var documentChunks = new List<DocumentChunk>();
             Tokenizer tokenizer = TiktokenTokenizer.CreateForModel("gpt-4o");
             IngestionChunkerOptions options = new(tokenizer)
             {
@@ -51,7 +55,7 @@ namespace RAGAPI.Services.Implementations
                 {
      
                     var embedding = await _embeddingGenerator.GenerateAsync(chunk.Content);
-                    _documentChunks.Add(new DocumentChunk
+                    documentChunks.Add(new DocumentChunk
                     {
                         ID = CreateChunkId(fileInfo.Name, index),
                         Content = chunk.Content,
@@ -63,13 +67,8 @@ namespace RAGAPI.Services.Implementations
 
 
             }
-            _collection = new QdrantCollection<Guid, DocumentChunk>(
-                             _qdrantClient,
-                             "documentChunks",
-                             ownsClient: true);
-
             await _collection.EnsureCollectionExistsAsync();
-            await _collection.UpsertAsync(_documentChunks);
+            await _collection.UpsertAsync(documentChunks);
 
         }
 

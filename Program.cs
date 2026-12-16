@@ -1,6 +1,7 @@
 using RAGAPI.Models;
 using RAGAPI.Services.Implementations;
 using RAGAPI.Services.Interfaces;
+using RAGAPI.Tools;
 using CommunityToolkit.VectorData.InMemory;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.VectorData;
@@ -51,6 +52,7 @@ builder.Services.AddSingleton(qdrantClient);
 builder.Services.AddQdrantVectorStore();
 builder.Services.AddSingleton(chatClient);
 builder.Services.AddSingleton(generator); 
+builder.Services.AddSingleton<DocumentSearchTool>();
 builder.Services.AddSingleton<IChatService, ChatService>();
 builder.Services.AddSingleton<IChatHistoryService, ChatHistoryService>();
 builder.Services.AddSingleton<IDocumentIngestionService, DocumentIngestionService>();
