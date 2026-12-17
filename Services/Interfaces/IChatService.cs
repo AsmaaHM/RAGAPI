@@ -2,7 +2,7 @@
 {
     public interface IChatService
     {
-        string StartConversation();
-        public Task<string> SendMessageAsync(string converstationId, string message, CancellationToken cancellationToken);
+        Task<string> StartConversationAsync(CancellationToken cancellationToken);
+        Task<string> SendMessageAsync(string conversationId, string message, CancellationToken cancellationToken);
     }
 }

@@ -41,7 +41,7 @@ dotnet restore
 4. **Run the application**
 dotnet run
 
-The API will be available at `https://localhost:5001` with Swagger UI at `/swagger`.
+The API will be available at `https://localhost:5001` with Swagger UI at `/swagger`. Conversation history is stored in `chat-history.db` under the application content root by default; configure `ConnectionStrings:ChatHistory` to use a different SQLite location.
 
 ## 🔧 Key Components
 
@@ -53,19 +53,23 @@ Handles document processing and vector embedding generation:
 - Stores embeddings in Qdrant vector database with HNSW indexing
 
 ### 2. **ChatService**
-Implements RAG pattern for intelligent conversations:
-- Generates user query embeddings
-- Performs semantic similarity search in Qdrant
-- Augments prompts with relevant document context
-- Supports function invocation for extended capabilities
+Coordinates multi-turn conversations:
+- Loads conversation messages before each model request
+- Exposes document search as a function tool
+- Persists user and assistant/tool messages through the chat history service
 
-### 3. **ChatHistoryService**
-Manages multi-turn conversation state:
-- Maintains separate conversation histories per session
-- Tracks user and assistant messages
-- Enables conversation continuation across multiple requests
+### 3. **DocumentSearchTool**
+Provides document retrieval for function invocation:
+- Generates embeddings for search queries
+- Performs semantic search in Qdrant and returns up to five matching chunks
 
-### 4. **DocumentChunk Model**
+### 4. **ChatHistoryService**
+Manages durable conversation history through an EF Core SQLite repository:
+- Stores one serialized `ChatMessage` JSON payload per row
+- Orders messages by database-generated UTC timestamp and message ID
+- Loads a conversation's messages for each request
+
+### 5. **DocumentChunk Model**
 Represents indexed document segments:
 - `ID`: Unique identifier (SHA256-based from document name and chunk index)
 - `Content`: Text chunk

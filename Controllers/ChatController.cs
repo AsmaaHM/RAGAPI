@@ -18,9 +18,9 @@ namespace RAGAPI.Controllers
         }
 
         [HttpGet("Start")]
-        public IActionResult Start()
+        public async Task<IActionResult> Start(CancellationToken cancellationToken)
         {
-            var conversationId = _chatService.StartConversation();
+            var conversationId = await _chatService.StartConversationAsync(cancellationToken);
             return Ok(conversationId);
         }
 

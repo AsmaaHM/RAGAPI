@@ -22,20 +22,24 @@ namespace RAGAPI.Services.Implementations
             _documentSearchTool = documentSearchTool;
         }
 
-        public string StartConversation()
+        public async Task<string> StartConversationAsync(CancellationToken cancellationToken)
         {
             var conversationId = Guid.NewGuid().ToString();
-            _chatHistoryService.AddNewChatHistory(conversationId); 
-            return conversationId; 
+            await _chatHistoryService.AddNewChatHistoryAsync(conversationId, cancellationToken);
+            return conversationId;
         }
 
         public async Task<string> SendMessageAsync(string conversationId, string message, CancellationToken cancellationToken)
         {
-            var chatHistory = _chatHistoryService.GetChatHistory(conversationId);
-            if(chatHistory == null)
+            var chatHistory = await _chatHistoryService.GetChatHistoryAsync(conversationId, cancellationToken);
+            if (chatHistory is null)
+            {
                 throw new KeyNotFoundException($"No chat history found for conversation ID: {conversationId}");
+            }
 
-            chatHistory.Messages.Add(new ChatMessage(ChatRole.User, message));
+            var userMessage = new ChatMessage(ChatRole.User, message);
+            chatHistory.Messages.Add(userMessage);
+            await _chatHistoryService.AddMessagesAsync(conversationId, [userMessage], cancellationToken);
 
             var chatOptions = new ChatOptions
             {
@@ -47,8 +51,9 @@ namespace RAGAPI.Services.Implementations
                 chatOptions,
                 cancellationToken);
 
-            _chatHistoryService.UpdateChatHistory(conversationId, response);
-            return response?.Messages.Where(m=> m.Role == ChatRole.Assistant)?.LastOrDefault().Text ?? "";
+            chatHistory.Messages.AddMessages(response);
+            await _chatHistoryService.AddMessagesAsync(conversationId, response.Messages.ToList(), cancellationToken);
+            return response.Messages.LastOrDefault(message => message.Role == ChatRole.Assistant)?.Text ?? "";
         }
 
 

@@ -2,7 +2,9 @@ using RAGAPI.Models;
 using RAGAPI.Services.Implementations;
 using RAGAPI.Services.Interfaces;
 using RAGAPI.Tools;
+using RAGAPI.Data;
 using CommunityToolkit.VectorData.InMemory;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.VectorData;
 using OpenAI;
@@ -53,10 +55,19 @@ builder.Services.AddQdrantVectorStore();
 builder.Services.AddSingleton(chatClient);
 builder.Services.AddSingleton(generator); 
 builder.Services.AddSingleton<DocumentSearchTool>();
-builder.Services.AddSingleton<IChatService, ChatService>();
-builder.Services.AddSingleton<IChatHistoryService, ChatHistoryService>();
+builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddScoped<IChatHistoryService, ChatHistoryService>();
+builder.Services.AddDbContext<ChatHistoryDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("ChatHistory")));
+builder.Services.AddScoped<IChatHistoryRepository, EfChatHistoryRepository>();
 builder.Services.AddSingleton<IDocumentIngestionService, DocumentIngestionService>();
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var chatHistoryRepository = scope.ServiceProvider.GetRequiredService<IChatHistoryRepository>();
+    await chatHistoryRepository.InitializeAsync();
+}
 
 using (var scope = app.Services.CreateScope())
 {

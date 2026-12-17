@@ -4,23 +4,34 @@ using Microsoft.Extensions.AI;
 
 namespace RAGAPI.Services.Implementations
 {
-    public class ChatHistoryService : IChatHistoryService
+    public sealed class ChatHistoryService : IChatHistoryService
     {
-        private List<ChatHistory> chatHistories = new();
-        public  ChatHistory GetChatHistory(string conversationId)
+        private readonly IChatHistoryRepository _repository;
+
+        public ChatHistoryService(IChatHistoryRepository repository)
         {
-            var chatHistory = chatHistories.FirstOrDefault(ch => ch.ConversationId == conversationId);
-            return chatHistory;
+            _repository = repository;
         }
 
-        public  void AddNewChatHistory(string conversationId)
-        { 
-            chatHistories.Add(new ChatHistory { ConversationId = conversationId });
+        public async Task<ChatHistory?> GetChatHistoryAsync(
+            string conversationId,
+            CancellationToken cancellationToken)
+        {
+            var messages = await _repository.GetMessagesAsync(conversationId, cancellationToken);
+            return messages is null ? null : new ChatHistory
+            {
+                ConversationId = conversationId,
+                Messages = messages
+            };
         }
 
-        public void UpdateChatHistory(string conversationId, ChatResponse chatResponse)
-        {
-            chatHistories.SingleOrDefault(ch => ch.ConversationId == conversationId)?.Messages?.AddMessages(chatResponse);
-        }
+        public Task AddNewChatHistoryAsync(string conversationId, CancellationToken cancellationToken)
+            => _repository.CreateConversationAsync(conversationId, cancellationToken);
+
+        public Task AddMessagesAsync(
+            string conversationId,
+            IReadOnlyCollection<ChatMessage> messages,
+            CancellationToken cancellationToken)
+            => _repository.AddMessagesAsync(conversationId, messages, cancellationToken);
     }
 }
